@@ -1,0 +1,297 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection test document for startup validation
+    match /test/connection {
+      allow get: if true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'marciogomesgm4@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTimeFormat(t) {
+      return t is string && t.size() == 5 && t.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    function isValidStationConfig(data) {
+      return data.keys().hasAll(['stationName', 'slogan', 'streamUrl', 'whatsappNumber', 'city', 'aboutText', 'updatedAt'])
+        && data.keys().hasOnly([
+          'stationName', 'slogan', 'streamUrl', 'currentTrack', 'whatsappNumber',
+          'instagramUrl', 'facebookUrl', 'youtubeUrl', 'contactEmail', 'city',
+          'aboutText', 'updatedAt'
+        ])
+        && data.stationName is string && data.stationName.size() >= 2 && data.stationName.size() <= 100
+        && data.slogan is string && data.slogan.size() >= 2 && data.slogan.size() <= 160
+        && data.streamUrl is string && data.streamUrl.size() <= 500
+        && (!('currentTrack' in data) || (data.currentTrack is string && data.currentTrack.size() <= 160))
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 8 && data.whatsappNumber.size() <= 30
+        && (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 300))
+        && (!('facebookUrl' in data) || (data.facebookUrl is string && data.facebookUrl.size() <= 300))
+        && (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 300))
+        && (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 120))
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 100
+        && data.aboutText is string && data.aboutText.size() >= 10 && data.aboutText.size() <= 1200
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProgram(data) {
+      return data.keys().hasAll(['title', 'host', 'description', 'startTime', 'endTime', 'days', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'host', 'description', 'startTime', 'endTime', 'days', 'imageUrl', 'isActive', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.host is string && data.host.size() >= 2 && data.host.size() <= 100
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 600
+        && isValidTimeFormat(data.startTime)
+        && isValidTimeFormat(data.endTime)
+        && data.days is list && data.days.size() >= 1 && data.days.size() <= 7
+        && data.days[0] is string
+        && data.days.hasOnly(['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'])
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSongRequest(data) {
+      return data.keys().hasAll(['listenerName', 'city', 'songTitle', 'artist', 'status', 'createdAt'])
+        && data.keys().hasOnly(['listenerName', 'city', 'songTitle', 'artist', 'message', 'status', 'createdAt'])
+        && data.listenerName is string && data.listenerName.size() >= 2 && data.listenerName.size() <= 80
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && data.songTitle is string && data.songTitle.size() >= 1 && data.songTitle.size() <= 120
+        && data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 120
+        && (!('message' in data) || (data.message is string && data.message.size() <= 300))
+        && data.status in ['pending', 'played', 'archived']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll(['type', 'authorName', 'city', 'title', 'content', 'isSpecialPrayer', 'status', 'prayCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['type', 'authorName', 'city', 'title', 'content', 'isSpecialPrayer', 'status', 'prayCount', 'createdAt', 'updatedAt'])
+        && data.type in ['prayer', 'testimony']
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.content is string && data.content.size() >= 10 && data.content.size() <= 1000
+        && data.isSpecialPrayer is bool
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.prayCount is int && data.prayCount >= 0 && data.prayCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNewsItem(data) {
+      return data.keys().hasAll(['title', 'summary', 'content', 'category', 'published', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'summary', 'content', 'category', 'eventDate', 'imageUrl', 'published', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 300
+        && data.content is string && data.content.size() >= 10 && data.content.size() <= 3000
+        && data.category in ['Evento', 'Aviso', 'Comunidade', 'Programação']
+        && (!('eventDate' in data) || (data.eventDate is string && data.eventDate.size() <= 40))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSponsor(data) {
+      return data.keys().hasAll(['companyName', 'description', 'tier', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['companyName', 'description', 'logoUrl', 'ctaUrl', 'whatsapp', 'tier', 'active', 'createdAt', 'updatedAt'])
+        && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 100
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 400
+        && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500))
+        && (!('ctaUrl' in data) || (data.ctaUrl is string && data.ctaUrl.size() <= 500))
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 30))
+        && data.tier in ['master', 'apoio']
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'phone', 'subject', 'message', 'status', 'createdAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && data.subject in ['Anunciar na Rádio', 'Atendimento', 'Igreja Parceira', 'Outro']
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 1500
+        && data.status in ['unread', 'read']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStationMetrics(data) {
+      return data.keys().hasAll(['totalPlays', 'whatsappClicks', 'scheduleViews', 'updatedAt'])
+        && data.keys().hasOnly(['totalPlays', 'whatsappClicks', 'scheduleViews', 'updatedAt'])
+        && data.totalPlays is int && data.totalPlays >= 0 && data.totalPlays <= 100000000
+        && data.whatsappClicks is int && data.whatsappClicks >= 0 && data.whatsappClicks <= 100000000
+        && data.scheduleViews is int && data.scheduleViews >= 0 && data.scheduleViews <= 100000000
+        && data.updatedAt is timestamp;
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    match /stationConfig/main {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidStationConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /programs/{programId} {
+      allow get: if isValidId(programId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(programId)
+        && isValidProgram(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(programId)
+        && isValidProgram(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(programId);
+    }
+
+    match /songRequests/{requestId} {
+      allow get: if isAdmin() && isValidId(requestId);
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId)
+        && isValidSongRequest(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(requestId)
+        && isValidSongRequest(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    match /communityPosts/{postId} {
+      allow get: if isValidId(postId) && (existing().status == 'approved' || isAdmin());
+      allow list: if resource.data.status == 'approved' || isAdmin();
+      allow create: if isValidId(postId)
+        && isValidCommunityPost(incoming())
+        && incoming().status == 'pending'
+        && incoming().prayCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(postId)
+        && isValidCommunityPost(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status == 'approved'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['prayCount', 'updatedAt'])
+            && incoming().prayCount == existing().prayCount + 1
+          )
+        );
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+
+    match /news/{newsId} {
+      allow get: if isValidId(newsId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(newsId)
+        && isValidNewsItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(newsId)
+        && isValidNewsItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(newsId);
+    }
+
+    match /sponsors/{sponsorId} {
+      allow get: if isValidId(sponsorId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(sponsorId)
+        && isValidSponsor(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(sponsorId)
+        && isValidSponsor(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(sponsorId);
+    }
+
+    match /contactMessages/{messageId} {
+      allow get: if isAdmin() && isValidId(messageId);
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().status == 'unread'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /stationMetrics/summary {
+      allow get: if isAdmin();
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidStationMetrics(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidStationMetrics(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalPlays', 'updatedAt'])
+            && incoming().totalPlays == existing().totalPlays + 1
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['whatsappClicks', 'updatedAt'])
+            && incoming().whatsappClicks == existing().whatsappClicks + 1
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['scheduleViews', 'updatedAt'])
+            && incoming().scheduleViews == existing().scheduleViews + 1
+          )
+        );
+      allow delete: if false;
+    }
+  }
+}

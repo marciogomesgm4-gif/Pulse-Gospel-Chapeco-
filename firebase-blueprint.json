@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "StationConfig": {
+      "title": "StationConfig",
+      "description": "Global radio station settings, stream URL, contact channels, and social media links.",
+      "type": "object",
+      "properties": {
+        "stationName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "slogan": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "streamUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "currentTrack": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "whatsappNumber": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "instagramUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "facebookUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "youtubeUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "contactEmail": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "aboutText": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["stationName", "slogan", "streamUrl", "whatsappNumber", "city", "aboutText", "updatedAt"]
+    },
+    "Program": {
+      "title": "Program",
+      "description": "Radio broadcast schedule entry with host, timeframe, weekdays, and image.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "host": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "startTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$", "maxLength": 5 },
+        "endTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$", "maxLength": 5 },
+        "days": { "type": "array", "description": "Weekday keys (seg, ter, qua, qui, sex, sab, dom)" },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "host", "description", "startTime", "endTime", "days", "isActive", "createdAt", "updatedAt"]
+    },
+    "SongRequest": {
+      "title": "SongRequest",
+      "description": "Listener song request submitted from the public platform.",
+      "type": "object",
+      "properties": {
+        "listenerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "songTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "artist": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "played", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["listenerName", "city", "songTitle", "artist", "status", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Moderated prayer request or faith testimony submitted by listeners.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["prayer", "testimony"] },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "isSpecialPrayer": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "prayCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "authorName", "city", "title", "content", "isSpecialPrayer", "status", "prayCount", "createdAt", "updatedAt"]
+    },
+    "NewsItem": {
+      "title": "NewsItem",
+      "description": "Christian community news, events, and radio station notices.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 300 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "category": { "type": "string", "enum": ["Evento", "Aviso", "Comunidade", "Programação"] },
+        "eventDate": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "summary", "content", "category", "published", "createdAt", "updatedAt"]
+    },
+    "Sponsor": {
+      "title": "Sponsor",
+      "description": "Commercial advertiser or ministry partner featured on the platform.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "logoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "ctaUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "whatsapp": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "tier": { "type": "string", "enum": ["master", "apoio"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyName", "description", "tier", "active", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Private contact or commercial inquiry message sent to station admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "subject": { "type": "string", "enum": ["Anunciar na Rádio", "Atendimento", "Igreja Parceira", "Outro"] },
+        "message": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["unread", "read"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "subject", "message", "status", "createdAt"]
+    },
+    "StationMetrics": {
+      "title": "StationMetrics",
+      "description": "Aggregate audience and engagement counters for admin analytics.",
+      "type": "object",
+      "properties": {
+        "totalPlays": { "type": "number" },
+        "whatsappClicks": { "type": "number" },
+        "scheduleViews": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["totalPlays", "whatsappClicks", "scheduleViews", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/stationConfig/main": {
+      "schema": { "$ref": "#/entities/StationConfig" },
+      "description": "Publicly readable radio configuration writable only by verified admins."
+    },
+    "/programs/{programId}": {
+      "schema": { "$ref": "#/entities/Program" },
+      "description": "Broadcast schedule programs; active programs are publicly readable."
+    },
+    "/songRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/SongRequest" },
+      "description": "Publicly submittable song requests readable and manageable only by admins."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Prayer requests and testimonies; public can create pending posts and read approved posts."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsItem" },
+      "description": "News and events; published items are publicly readable."
+    },
+    "/sponsors/{sponsorId}": {
+      "schema": { "$ref": "#/entities/Sponsor" },
+      "description": "Sponsors and advertisers; active items are publicly readable."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Private contact/advertiser inquiries readable only by admins."
+    },
+    "/stationMetrics/summary": {
+      "schema": { "$ref": "#/entities/StationMetrics" },
+      "description": "Audience KPI counters readable by admins with atomic +1 counter increments."
+    }
+  }
+}

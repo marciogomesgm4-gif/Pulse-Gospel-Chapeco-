@@ -1,0 +1,6 @@
+{
+  "name": "Rádio Pulse Gospel Chapecó",
+  "description": "Plataforma digital da Rádio Pulse Gospel Chapecó — transmissão ao vivo 24 horas, programação gospel, pedidos musicais, orações e testemunhos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
